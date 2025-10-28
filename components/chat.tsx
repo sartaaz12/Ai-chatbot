@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { unstable_serialize } from "swr/infinite";
@@ -26,6 +26,7 @@ import type { Attachment, ChatMessage } from "@/lib/types";
 import type { AppUsage } from "@/lib/usage";
 import { fetcher, fetchWithErrorHandlers, generateUUID } from "@/lib/utils";
 import { Artifact } from "./artifact";
+import { AvatarDock } from "@/components/avatar/AvatarDock";
 import { useDataStream } from "./data-stream-provider";
 import { Messages } from "./messages";
 import { MultimodalInput } from "./multimodal-input";
@@ -50,6 +51,7 @@ export function Chat({
   autoResume: boolean;
   initialLastContext?: AppUsage;
 }) {
+  const router = useRouter();
   const { visibilityType } = useChatVisibility({
     chatId: id,
     initialVisibilityType,
@@ -63,6 +65,9 @@ export function Chat({
   const [showCreditCardAlert, setShowCreditCardAlert] = useState(false);
   const [currentModelId, setCurrentModelId] = useState(initialChatModel);
   const currentModelIdRef = useRef(currentModelId);
+  // Avatar state for demo flows (will be used when AvatarDock is rendered)
+  const [avatarState, setAvatarState] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
+  const [avatarText, setAvatarText] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     currentModelIdRef.current = currentModelId;
@@ -123,7 +128,7 @@ export function Chat({
   });
 
   const searchParams = useSearchParams();
-  const query = searchParams.get("query");
+  const query = searchParams?.get("query");
 
   const [hasAppendedQuery, setHasAppendedQuery] = useState(false);
 
@@ -187,6 +192,8 @@ export function Chat({
               selectedVisibilityType={visibilityType}
               sendMessage={sendMessage}
               setAttachments={setAttachments}
+              setAvatarState={setAvatarState}
+              setAvatarText={setAvatarText}
               setInput={setInput}
               setMessages={setMessages}
               status={status}
@@ -236,7 +243,7 @@ export function Chat({
                   "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card",
                   "_blank"
                 );
-                window.location.href = "/";
+                router.push("/");
               }}
             >
               Activate
@@ -244,6 +251,8 @@ export function Chat({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AvatarDock state={avatarState} text={avatarText} />
     </>
   );
 }
